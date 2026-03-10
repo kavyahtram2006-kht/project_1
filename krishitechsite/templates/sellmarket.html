@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KrishiTech - Supply Side Selling</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .result-box { white-space: pre-line; display: none; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  
+  <nav class="navbar">
+    <a href="dashboard.html" class="nav-brand">🌱 KrishiTech</a>
+    <div class="nav-links">
+      <a href="dashboard.html">Home</a>
+      <a href="market.html">Market</a>
+      <a href="sellmarket.html" style="color:var(--primary); font-weight:700;">Sell Now</a>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-header mt-4">
+      <h1>Direct Procurement Sales</h1>
+      <p>Initiate automated pickup dispatch bypassing local middlemen margins.</p>
+    </div>
+
+    <!-- Sales Form -->
+    <div class="card mx-auto" style="max-width: 650px; padding: 2.5rem;">
+      <form onsubmit="event.preventDefault(); triggerMarketSale();">
+        <div class="form-group mb-4">
+          <label>Your Grown Asset</label>
+          <select id="cropSelect" required>
+            <option value="">Syncing network options...</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="padding: 1rem; border-radius: 8px; background: #F8FAFC; border: 1px dashed var(--primary);">
+          <label style="color:var(--primary-dark); font-size:1rem;">Verified Spot Mandi Price Projection</label>
+          <div id="priceDisplay" style="font-weight: 700; font-size: 1.5rem; color: #0F172A;">--</div>
+          <small class="text-muted" id="priceSubtext">Select an asset above to fetch rates.</small>
+        </div>
+
+        <div class="form-group mb-4" style="margin-top:1.5rem;">
+          <label>Produce Volume Weight (KG)</label>
+          <input type="number" id="quantity" placeholder="Must be > 10KG for pickup" min="10" required>
+        </div>
+
+        <div class="form-group mb-4">
+          <label>Quality Evidence Image</label>
+          <input type="file" id="photo" accept="image/*">
+          <small class="text-muted" style="display:block; margin-top:0.25rem;">(Take a picture of the harvest conditions)</small>
+        </div>
+
+        <div class="form-group mb-4">
+          <label>Farm Coordinates / Address</label>
+          <input type="text" id="location" placeholder="Where should the truck arrive?" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full" style="font-size:1.15rem; padding:1rem; margin-top:2rem;">Broadcast Sale to Network</button>
+      </form>
+
+      <!-- Response output container -->
+      <div id="saleResult" class="alert result-box"></div>
+    </div>
+  </div>
+
+  <script>
+    if(!localStorage.getItem('farmerName')) window.location.href='/';
+    function logout() { localStorage.clear(); window.location.href = '/'; }
+
+    // Remote Asset Index Fetching
+    fetch('/api/crops')
+      .then(res => res.json())
+      .then(items => {
+        const comboSelect = document.getElementById('cropSelect');
+        comboSelect.innerHTML = '<option value="">-- Choose Commodity List --</option>';
+        items.forEach(c => {
+          const entry = document.createElement('option');
+          entry.value = c.crop; 
+          entry.text = c.crop;
+          comboSelect.appendChild(entry);
+        });
+      })
+      .catch(e => {
+        document.getElementById('cropSelect').innerHTML = '<option value="">Server Down! Check "npm start" terminal.</option>';
+      });
+
+    // Reactive Price Mapping Simulator linked to secure Backend
+    let priceAlgorithmMap = {};
+    fetch('/api/market')
+      .then(res => res.json())
+      .then(payload => {
+        if(payload.success) {
+          payload.data.forEach(item => {
+            // Convert to per / kg dynamically
+            priceAlgorithmMap[item.crop] = { 
+              current: Math.round(item.current_price / 100), 
+              min: Math.round(item.min_price / 100), 
+              max: Math.round(item.max_price / 100) 
+            };
+          });
+        }
+      });
+
+    document.getElementById('cropSelect').addEventListener('change', (e) => {
+      const activeCrop = e.target.value;
+      const primaryDisp = document.getElementById('priceDisplay');
+      const minorDisp = document.getElementById('priceSubtext');
+
+      if(activeCrop && priceAlgorithmMap[activeCrop]) {
+        const rates = priceAlgorithmMap[activeCrop];
+        primaryDisp.innerHTML = `₹${rates.current} <span style="font-size:1rem; font-weight:500; color:var(--text-muted)">per kg</span>`;
+        minorDisp.innerHTML = `Guaranteed buying bracket between ₹${rates.min} – ₹${rates.max}`;
+      } else if (activeCrop) {
+        primaryDisp.innerHTML = `Spot Value Request Needed`;
+        minorDisp.innerHTML = `Your crop rate will be determined at the dispatch gate within ± ₹5 of live market error.`;
+      } else {
+        primaryDisp.innerHTML = '--';
+        minorDisp.innerHTML = 'Select an asset above to fetch rates.';
+      }
+    });
+
+    async function triggerMarketSale() {
+      const cropTarget = document.getElementById('cropSelect').value;
+      const weightTarget = document.getElementById('quantity').value;
+      const addrTarget = document.getElementById('location').value;
+      const resultBox = document.getElementById('saleResult');
+
+      if(!cropTarget || !weightTarget || !addrTarget) return;
+
+      try {
+        const req = await fetch('/api/sell', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ crop: cropTarget, quantity: weightTarget, location: addrTarget })
+        });
+        
+        const dataRet = await req.json();
+        
+        if (req.ok && dataRet.success) {
+          resultBox.textContent = dataRet.message;
+          resultBox.className = 'alert alert-success result-box';
+          resultBox.style.display = 'block';
+
+          // Auto clear forms
+          document.getElementById('cropSelect').value = '';
+          document.getElementById('quantity').value = '';
+          document.getElementById('location').value = '';
+          document.getElementById('photo').value = '';
+          document.getElementById('priceDisplay').innerHTML = '--';
+          document.getElementById('priceSubtext').innerHTML = 'Select an asset above to fetch rates.';
+        } else {
+          resultBox.textContent = dataRet.message || "Request Denied";
+          resultBox.className = 'alert alert-error result-box';
+          resultBox.style.display = 'block';
+        }
+      } catch (e) {
+        resultBox.textContent = "Fatal network layer issue. Start local Node endpoint first.";
+        resultBox.className = 'alert alert-error result-box';
+        resultBox.style.display = 'block';
+      }
+    }
+  </script>
+</body>
+</html>

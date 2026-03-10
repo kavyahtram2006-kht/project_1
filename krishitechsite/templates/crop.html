@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KrishiTech - Smart Crop AI</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  
+  <nav class="navbar">
+    <a href="dashboard.html" class="nav-brand">🌱 KrishiTech</a>
+    <div class="nav-links">
+      <a href="dashboard.html">Home</a>
+      <a href="crop.html" style="color:var(--primary); font-weight:700;">Crops</a>
+      <a href="disease.html">Diseases</a>
+      <a href="market.html">Market</a>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-header mt-4">
+      <h1>AI Crop Recommendation</h1>
+      <p>Input your land specifications to find optimal yields.</p>
+    </div>
+
+    <!-- Filter Form -->
+    <div class="card mx-auto" style="max-width: 650px; padding: 2.5rem;">
+      <div class="form-group">
+        <label>Your District / Region</label>
+        <select id="district">
+          <option value="">Fetching live regions...</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-top:2rem;">
+        <label>Land Soil Properties</label>
+        <select id="soil">
+          <option value="">-- Choose Soil Density --</option>
+          <option value="Loamy">Loamy</option>
+          <option value="Red">Red</option>
+          <option value="Black">Black</option>
+          <option value="Sandy">Sandy</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-top:2rem;">
+        <label>Recent Climate Conditions</label>
+        <select id="weather">
+          <option value="">-- Select Climate Profile --</option>
+          <option value="HOT">HOT</option>
+          <option value="MODERATE">MODERATE</option>
+          <option value="COOL">COOL</option>
+          <option value="COASTAL">COASTAL</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-top:2rem;">
+        <label>Water Availability</label>
+        <select id="water">
+          <option value="">-- Assess Water Levels --</option>
+          <option value="Low">Low (Rainfed / Limited)</option>
+          <option value="Medium">Medium (Moderate Irrigation)</option>
+          <option value="High">High (Abundant Water)</option>
+        </select>
+      </div>
+
+      <button class="btn btn-primary w-full" style="margin-top: 1.5rem; font-size:1.15rem; padding: 1rem;" onclick="getRecommendedCrops()">Process Analysis & Get Crops</button>
+      
+      <div id="alertBox" class="alert"></div>
+    </div>
+
+    <!-- Results Display -->
+    <div class="table-wrapper" style="display: none; margin-top: 3rem;" id="resultsSection">
+      <table id="cropTable">
+        <thead>
+          <tr>
+            <th>Recommended Crop</th>
+            <th>Primary Season Phase</th>
+            <th>Optimal Sowing Quarters</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    if(!localStorage.getItem('farmerName')) window.location.href='/';
+
+    function logout() {
+      localStorage.clear();
+      window.location.href = '/';
+    }
+
+    let allCrops = [];
+
+    // Fetch initial crop data dynamically using backend REST API
+    async function loadCrops() {
+      try {
+        const response = await fetch('/api/crops');
+        const data = await response.json();
+
+        if(!response.ok) throw new Error("Data failed to load");
+
+        allCrops = data;
+
+        // Auto-extract and populate all districts
+        const districtsSet = new Set();
+        data.forEach(c => c.districts.forEach(d => districtsSet.add(d)));
+        
+        const districtDropdown = document.getElementById('district');
+        districtDropdown.innerHTML = '<option value="">-- Select District Array --</option>';
+        Array.from(districtsSet).sort().forEach(d => {
+            const optionElement = document.createElement('option');
+            optionElement.value = d;
+            optionElement.text = d;
+            districtDropdown.appendChild(optionElement);
+        });
+      } catch (err) {
+        console.error(err);
+        const dropdown = document.getElementById('district');
+        dropdown.innerHTML = '<option value="">Network error! Run "npm start" locally</option>';
+      }
+    }
+    loadCrops();
+
+    // Recommender System Algorithm 
+    function getRecommendedCrops(){
+      const district = document.getElementById('district').value;
+      const soil = document.getElementById('soil').value;
+      const weather = document.getElementById('weather').value;
+      const water = document.getElementById('water').value;
+      const alertBox = document.getElementById('alertBox');
+      
+      if(!district || !soil || !weather || !water) {
+        alertBox.textContent = "Please provide all 4 land metrics to proceed!";
+        alertBox.className = 'alert alert-error';
+        alertBox.style.display = 'block';
+        return;
+      }
+
+      alertBox.style.display = 'none';
+      document.getElementById('resultsSection').style.display = 'block';
+      const resultsBody = document.querySelector('#cropTable tbody');
+      resultsBody.innerHTML = '';
+
+      // Pattern matcher
+      const matches = allCrops.filter(c =>
+        c.districts.includes(district) &&
+        c.soil.includes(soil) &&
+        c.climate.includes(weather) &&
+        (!c.water || c.water.length === 0 || c.water.includes(water))
+      );
+
+      if(matches.length === 0){
+        resultsBody.innerHTML = `<tr><td colspan="3" class="text-center" style="padding: 2rem;">
+          <h3 style="color:var(--text-muted);">No precise matches for this combination!</h3>
+          <p>Try tweaking the soil type or weather to view robust alternatives.</p>
+        </td></tr>`;
+        return;
+      }
+
+      matches.forEach(c => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${c.crop}</strong></td>
+          <td>${c.season}</td>
+          <td>${c.months}</td>
+        `;
+        resultsBody.appendChild(tr);
+      });
+    }
+  </script>
+</body>
+</html>

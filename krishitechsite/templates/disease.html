@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KrishiTech - Crop Diseases</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+  <nav class="navbar">
+    <a href="dashboard.html" class="nav-brand">🌱 KrishiTech</a>
+    <div class="nav-links">
+      <a href="dashboard.html">Home</a>
+      <a href="crop.html">Crops</a>
+      <a href="disease.html" style="color:var(--primary); font-weight:700;">Diseases</a>
+      <a href="market.html">Market</a>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-header mt-4">
+      <h1>Plant Pathology & Disease Database</h1>
+      <p>Identify crop ailments visually and find robust treatments.</p>
+    </div>
+
+    <!-- Search / Filter -->
+    <div class="card mx-auto" style="max-width: 600px; padding: 2rem;">
+      <div class="form-group mb-4">
+        <label for="cropList" style="font-size: 1.1rem; margin-bottom: 1rem;">Select your active crop:</label>
+        <select id="cropList">
+          <option value="">-- Choose a crop species --</option>
+        </select>
+      </div>
+
+      <button class="btn btn-primary w-full" style="font-size:1.1rem; padding: 0.85rem;" onclick="showDisease()">Analyze
+        Root Causes</button>
+    </div>
+
+    <!-- Dynamic Disease Grid -->
+    <div class="disease-grid" id="resultGrid"></div>
+  </div>
+
+  <script>
+    if (!localStorage.getItem('farmerName')) window.location.href = '/';
+    function logout() { localStorage.clear(); window.location.href = '/'; }
+
+    // Constants
+    const allCrops = ["Rice", "Wheat", "Maize", "Ragi", "Tomato", "Brinjal", "Carrot", "Cabbage", "Spinach", "Banana", "Papaya", "Mango", "Watermelon", "Rose", "Jasmine", "Marigold", "Groundnut", "Sesame", "Sunflower"];
+
+    const diseaseData = {
+      "Rice": [
+        { name: "Leaf Blast", image: "https://upload.wikimedia.org/wikipedia/commons/4/4d/Blast_Rice.jpg", solutions: { natural: "Spray neem extract weekly", chemical: "Use copper fungicide spray" } },
+        { name: "Brown Spot", image: "https://cropwatch.unl.edu/sites/cropwatch.unl.edu/files/fieldcropfiles/rice_brown_spot.jpg", solutions: { natural: "Improve drainage & organic mulch", chemical: "Apply sulphur fungicide" } }
+      ],
+      "Wheat": [
+        { name: "Rust", image: "https://www.plantwise.org/wp-content/uploads/2018/10/wheat_rust.jpg", solutions: { natural: "Crop rotation & resistant varieties", chemical: "Apply suitable fungicide" } },
+        { name: "Powdery Mildew", image: "https://www.padil.gov.au/pbt/files/pbt/images/50710/50710_Photo03.jpg", solutions: { natural: "Use milk/water spray", chemical: "Sulphur spray on foliage" } }
+      ],
+      "Maize": [
+        { name: "Stem Borer", image: "https://www.plantvillage.org/wp-content/uploads/2019/04/plant-hopper-maize.jpg", solutions: { natural: "Use pheromone traps", chemical: "Spray approved insecticide" } },
+        { name: "Downy Mildew", image: "https://www.plantvillage.org/sites/default/files/crops/Maize/maize%20leaf%20blight%20symptoms.jpg", solutions: { natural: "Remove infected leaves", chemical: "Apply recommended fungicide" } }
+      ],
+      "Ragi": [
+        { name: "Blast", image: "https://www.researchgate.net/profile/Ramesh-Mahale/publication/335851967/figure/fig1/AS:810657376484353@1569432025094/Ragi-blast-disease.png", solutions: { natural: "Remove infected plants", chemical: "Apply copper fungicide" } }
+      ],
+      "Tomato": [
+        { name: "Early Blight", image: "https://www.plantvillage.org/sites/default/files/crops/Tomato/early%20blight%20on%20tomato.jpg", solutions: { natural: "Remove affected leaves + neem spray", chemical: "Chlorothalonil fungicide" } },
+        { name: "Leaf Curl Virus", image: "https://www.plantwise.org/wp-content/uploads/2017/06/tomato_leaf_curl.jpg", solutions: { natural: "Remove infected plants", chemical: "Control whitefly with approved insecticide" } }
+      ],
+      "Brinjal": [
+        { name: "Bacterial Wilt", image: "https://www.plantvillage.org/sites/default/files/crops/Brinjal/bacterial-wilt-brinjal.jpg", solutions: { natural: "Remove infected plants", chemical: "Apply bio-fertilizer with neem extract" } },
+        { name: "Shoot & Fruit Borer", image: "https://www.plantvillage.org/sites/default/files/crops/Brinjal/shoot-and-fruit-borer.jpg", solutions: { natural: "Pheromone traps", chemical: "Use approved pesticide" } }
+      ],
+      "Carrot": [
+        { name: "Leaf Blight", image: "https://www.plantvillage.org/sites/default/files/crops/Carrot/carrot_leaf_blight.jpg", solutions: { natural: "Remove affected leaves", chemical: "Use copper fungicide" } },
+        { name: "Root Rot", image: "https://www.plantvillage.org/sites/default/files/crops/Carrot/carrot_root_rot.jpg", solutions: { natural: "Improve soil drainage", chemical: "Fungicide drench" } }
+      ],
+      "Cabbage": [
+        { name: "Black Rot", image: "https://www.plantvillage.org/sites/default/files/crops/Cabbage/black_rot.jpg", solutions: { natural: "Remove infected leaves", chemical: "Use copper fungicide" } },
+        { name: "Clubroot", image: "https://www.plantvillage.org/sites/default/files/crops/Cabbage/clubroot.jpg", solutions: { natural: "Crop rotation", chemical: "Soil treatment with lime" } }
+      ],
+      "Spinach": [
+        { name: "Downy Mildew", image: "https://www.plantvillage.org/sites/default/files/crops/Spinach/downy_mildew.jpg", solutions: { natural: "Remove affected leaves", chemical: "Apply fungicide spray" } }
+      ],
+      "Banana": [
+        { name: "Panama Disease", image: "https://upload.wikimedia.org/wikipedia/commons/7/78/Banana_panama_disease.jpg", solutions: { natural: "Remove infected plants", chemical: "Soil fungicide drench" } },
+        { name: "Black Sigatoka", image: "https://www.plantvillage.org/sites/default/files/crops/Banana/sigatoka_leaf_spot.jpg", solutions: { natural: "Prune damaged leaves", chemical: "Apply fungicide on schedule" } }
+      ],
+      "Papaya": [
+        { name: "Papaya Ringspot", image: "https://www.plantvillage.org/sites/default/files/crops/Papaya/papaya_ringspot.jpg", solutions: { natural: "Remove infected plants", chemical: "Spray approved virus-control insecticide" } }
+      ],
+      "Mango": [
+        { name: "Powdery Mildew", image: "https://www.plantvillage.org/sites/default/files/crops/Mango/mango_powdery_mildew.jpg", solutions: { natural: "Remove infected twigs", chemical: "Apply sulphur spray" } }
+      ],
+      "Watermelon": [
+        { name: "Fusarium Wilt", image: "https://www.plantvillage.org/sites/default/files/crops/Watermelon/fusarium_wilt.jpg", solutions: { natural: "Remove infected plants", chemical: "Fungicide drench" } }
+      ],
+      "Rose": [
+        { name: "Black Spot", image: "https://www.plantvillage.org/sites/default/files/crops/Rose/rose_black_spot.jpg", solutions: { natural: "Remove infected leaves", chemical: "Apply fungicide" } }
+      ],
+      "Jasmine": [
+        { name: "Leaf Spot", image: "https://www.plantvillage.org/sites/default/files/crops/Jasmine/jasmine_leaf_spot.jpg", solutions: { natural: "Remove affected leaves", chemical: "Spray recommended fungicide" } }
+      ],
+      "Marigold": [
+        { name: "Powdery Mildew", image: "https://www.plantvillage.org/sites/default/files/crops/Marigold/marigold_powdery_mildew.jpg", solutions: { natural: "Prune infected areas", chemical: "Apply sulphur spray" } }
+      ],
+      "Groundnut": [
+        { name: "Leaf Spot", image: "https://www.plantvillage.org/sites/default/files/crops/Groundnut/leaf_spot.jpg", solutions: { natural: "Remove infected leaves", chemical: "Apply fungicide" } }
+      ],
+      "Sesame": [
+        { name: "Alternaria Leaf Spot", image: "https://www.plantvillage.org/sites/default/files/crops/Sesame/alternaria_leaf_spot.jpg", solutions: { natural: "Remove affected leaves", chemical: "Apply copper fungicide" } }
+      ],
+      "Sunflower": [
+        { name: "Downy Mildew", image: "https://www.plantvillage.org/sites/default/files/crops/Sunflower/sunflower_downy_mildew.jpg", solutions: { natural: "Remove infected leaves", chemical: "Fungicide spray" } }
+      ]
+    };
+
+    // Initialize Dropdown
+    const selectBox = document.getElementById('cropList');
+    allCrops.forEach(crop => {
+      const opt = document.createElement('option');
+      opt.value = crop; opt.text = crop;
+      selectBox.appendChild(opt);
+    });
+
+    // Populate grid
+    function showDisease() {
+      const cropQuery = selectBox.value;
+      const targetGrid = document.getElementById('resultGrid');
+
+      if (!cropQuery) {
+        alert("Select a valid crop!");
+        return;
+      }
+
+      const diseasesFound = diseaseData[cropQuery] || [];
+      targetGrid.innerHTML = '';
+
+      if (diseasesFound.length === 0) {
+        targetGrid.innerHTML = `
+          <div class="card w-full text-center mx-auto" style="grid-column: 1 / -1;">
+            <div style="font-size:3rem; margin-bottom:1rem;">✅</div>
+            <h3 style="color:var(--primary-dark)">No major catastrophic diseases on record</h3>
+            <p>Maintain general agricultural hygiene and pest-control best practices.</p>
+          </div>
+        `;
+        return;
+      }
+
+      diseasesFound.forEach(disease => {
+        // Fallback placeholder dynamically sets the disease name 
+        const fallbackText = encodeURIComponent(disease.name + " (" + cropQuery + ")");
+        targetGrid.innerHTML += `
+          <div class="disease-card">
+            <img src="${disease.image}" alt="Image of ${disease.name}" onerror="this.src='https://placehold.co/600x400/E2E8F0/1E293B?text=${fallbackText}'">
+            <div class="disease-info">
+              <h3>${disease.name}</h3>
+              <p>🌱 <strong>Natural Remedy:</strong><br/>${disease.solutions.natural}</p>
+              <p>🔬 <strong>Chemical Approach:</strong><br/>${disease.solutions.chemical}</p>
+            </div>
+          </div>
+        `;
+      });
+    }
+  </script>
+</body>
+
+</html>

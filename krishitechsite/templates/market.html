@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KrishiTech - Commodity Marketplace</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .trend-up {
+      color: var(--primary-dark);
+      font-weight: 700;
+      background: var(--primary-light);
+      padding: 0.25rem 0.5rem;
+      border-radius: 999px;
+      display: inline-flex; align-items: center; gap:0.25rem;
+    }
+    .trend-down {
+      color: #991B1B;
+      font-weight: 700;
+      background: #FEE2E2;
+      padding: 0.25rem 0.5rem;
+      border-radius: 999px;
+      display: inline-flex; align-items: center; gap:0.25rem;
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="navbar">
+    <a href="dashboard.html" class="nav-brand">🌱 KrishiTech</a>
+    <div class="nav-links">
+      <a href="dashboard.html">Home</a>
+      <a href="sellmarket.html">Sell Now</a>
+      <a href="market.html" style="color:var(--primary); font-weight:700;">Live Prices</a>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-header mt-4">
+      <h1>Global Mandi Trade Updates</h1>
+      <p>Monitor real-time fluctuation metrics to predict harvest yield value.</p>
+    </div>
+
+    <!-- Data Table -->
+    <div class="table-wrapper pb-5">
+      <table id="marketTable">
+        <thead>
+          <tr>
+            <th style="width: 25%;">Commodity Name</th>
+            <th style="width: 25%;">Listed Price (per Quintal 100kg)</th>
+            <th style="width: 30%;">Volatility Margin (Buy-Sell Error)</th>
+            <th style="width: 20%;">Market Bias / Trend</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="4" class="text-center" style="padding: 2rem; color:var(--text-muted);">Syncing indices with real-time API nodes...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="text-center" style="margin-top: 5rem;">
+      <button class="btn btn-danger" onclick="executeCancellation()">Terminate KrishiTech Contract Account</button>
+    </div>
+  </div>
+
+  <script>
+    if(!localStorage.getItem('farmerName')) window.location.href='/';
+    function logout() { localStorage.clear(); window.location.href = '/'; }
+
+    // Remote Fetch Market Action
+    async function loadCommodityExchanges() {
+      try {
+        const response = await fetch('/api/market');
+        const payload = await response.json();
+        
+        if (!payload.success) throw new Error("API Failure");
+        
+        const targetTable = document.querySelector('#marketTable tbody');
+        targetTable.innerHTML = '';
+        
+        if(payload.data && payload.data.length > 0) {
+          payload.data.forEach(item => {
+            const isUptrend = item.trend === "UP";
+
+            const rowHtml = document.createElement('tr');
+            rowHtml.innerHTML = `
+              <td><strong>${item.crop}</strong></td>
+              <td style="font-weight:500; font-size:1.1rem;">₹${item.current_price.toLocaleString()}</td>
+              <td><span class="text-muted">₹${item.min_price.toLocaleString()} – ₹${item.max_price.toLocaleString()}</span></td>
+              <td>
+                <span class="${isUptrend ? 'trend-up' : 'trend-down'}">
+                  ${isUptrend ? '▲ Bullish' : '▼ Bearish'}
+                </span>
+              </td>
+            `;
+            targetTable.appendChild(rowHtml);
+          });
+        } else {
+          targetTable.innerHTML = `<tr><td colspan="4" class="text-center">No commodity prices found. Sync active.</td></tr>`;
+        }
+      } catch(e) {
+        document.querySelector('#marketTable tbody').innerHTML = `
+          <tr><td colspan="4" class="text-center" style="color:red;">Error: ${e.message}</td></tr>
+        `;
+      }
+    }
+    
+    // Auto-Run
+    loadCommodityExchanges();
+
+    // Account Destruction Logic
+    async function executeCancellation() {
+      const userRTC = prompt("To confirm cancellation, please enter your registered RTC sequence:");
+      if (!userRTC) return;
+      
+      try {
+        const payload = await fetch('/api/cancel', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ rtc: userRTC })
+        });
+        const resp = await payload.json();
+        
+        alert(resp.message);
+
+        if(resp.success) {
+          localStorage.clear();
+          window.location.href = '/';
+        }
+      } catch(e) {
+        alert("Fatal Error. Connect to the local Node environment via 'npm start'.");
+      }
+    }
+  </script>
+</body>
+</html>

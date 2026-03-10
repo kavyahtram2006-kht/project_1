@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KrishiTech - Empowering Farmers</title>
+    <link rel="stylesheet" href="css/style.css?v=5">
+    <style>
+        .tabs { display: flex; margin-bottom: 1.5rem; justify-content: center; gap: 1rem; }
+        .tab { padding: 0.5rem 1rem; cursor: pointer; border-bottom: 2px solid transparent; font-weight: bold; color: var(--text-muted); }
+        .tab.active { border-bottom-color: var(--primary); color: var(--primary-dark); }
+        .hidden-form { display: none; }
+    </style>
+</head>
+<body>
+    <div class="login-bg">
+        <div class="card login-card">
+            <h1 style="color: var(--primary-dark); font-size: 2.5rem; margin-bottom: 0.5rem;">🌱 KrishiTech</h1>
+            <p style="color: var(--text-muted); font-size: 1.1rem; margin-bottom: 1.5rem;">Next-Gen Farming Technologies</p>
+            
+            <div id="alertBox" class="alert"></div>
+
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('login')">Login</div>
+                <div class="tab" onclick="switchTab('register')">Register</div>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm" onsubmit="event.preventDefault(); submitLogin();">
+                <div class="form-group text-left" style="text-align: left;">
+                    <label for="loginPhone">Phone Number (10 Digits)</label>
+                    <input type="tel" id="loginPhone" placeholder="9876543210" pattern="[0-9]{10}" required>
+                </div>
+                
+                <div class="form-group text-left" style="text-align: left;">
+                    <label for="loginPassword">Password / Secure Pin</label>
+                    <input type="password" id="loginPassword" placeholder="Enter Password" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-full mt-4">Login to Dashboard</button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="registerForm" class="hidden-form" onsubmit="event.preventDefault(); submitRegistration();">
+                <div class="form-group text-left" style="text-align: left;">
+                    <label for="regName">Full Name</label>
+                    <input type="text" id="regName" placeholder="E.g. Ramesh Kumar" required>
+                </div>
+                
+                <div class="form-group text-left" style="text-align: left;">
+                    <label for="regPhone">Phone Number (10 Digits)</label>
+                    <input type="tel" id="regPhone" placeholder="9876543210" pattern="[0-9]{10}" required>
+                </div>
+
+                <div class="form-group text-left" style="text-align: left;">
+                    <label for="regRTC">RTC / Land Record Number</label>
+                    <input type="text" id="regRTC" placeholder="E.g. KN-RTC-4091" required>
+                </div>
+
+                <div class="form-group text-left" style="text-align: left;">
+                    <label for="regPassword">Create a Password</label>
+                    <input type="password" id="regPassword" placeholder="Set a strong password" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-full mt-4">Secure Register Account</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Redirect if already logged in locally (can be overridden by Server but gives fast UI feedback)
+        if (localStorage.getItem('farmerName')) window.location.href = 'dashboard.html';
+
+        function switchTab(mode) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('loginForm').classList.add('hidden-form');
+            document.getElementById('registerForm').classList.add('hidden-form');
+            document.getElementById('alertBox').style.display = 'none';
+
+            if (mode === 'login') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('loginForm').classList.remove('hidden-form');
+            } else {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('registerForm').classList.remove('hidden-form');
+            }
+        }
+
+        function showAlert(msg, isError=true) {
+            const ab = document.getElementById('alertBox');
+            ab.textContent = msg;
+            ab.className = `alert ${isError ? 'alert-error' : 'alert-success'}`;
+            ab.style.display = 'block';
+        }
+
+        async function submitLogin() {
+            const phone = document.getElementById('loginPhone').value;
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone, password })
+                });
+                const data = await res.json();
+                
+                if (res.ok && data.success) {
+                    localStorage.setItem('farmerName', data.user.name);
+                    localStorage.setItem('farmerPhone', data.user.phone);
+                    localStorage.setItem('farmerRTC', data.user.rtc);
+                    window.location.href = 'dashboard.html';
+                } else {
+                    showAlert(data.message || 'Login failed.');
+                }
+            } catch (err) {
+                showAlert('Server unreachable.');
+            }
+        }
+
+        async function submitRegistration() {
+            const name = document.getElementById('regName').value;
+            const phone = document.getElementById('regPhone').value;
+            const rtc = document.getElementById('regRTC').value;
+            const password = document.getElementById('regPassword').value;
+
+            try {
+                const res = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, phone, rtc, password })
+                });
+
+                const data = await res.json();
+
+                if (res.ok && data.success) {
+                    localStorage.setItem('farmerName', data.user.name);
+                    localStorage.setItem('farmerPhone', data.user.phone);
+                    localStorage.setItem('farmerRTC', data.user.rtc);
+                    window.location.href = 'dashboard.html';
+                } else {
+                    showAlert(data.message || 'Registration failed.');
+                }
+            } catch (err) {
+                showAlert('Server unreachable.');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KrishiTech - Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  
+  <nav class="navbar">
+    <a href="dashboard.html" class="nav-brand">🌱 KrishiTech</a>
+    <div class="nav-links">
+      <a href="dashboard.html" style="color:var(--primary); font-weight:700;">Home</a>
+      <a href="crop.html">Crops</a>
+      <a href="disease.html">Diseases</a>
+      <a href="market.html">Market</a>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-header mt-4">
+      <h1 id="welcomeMsg" style="font-size: 3rem;">Welcome to KrishiTech!</h1>
+      <p style="font-size: 1.25rem;">Your comprehensive digital agriculture companion.</p>
+    </div>
+
+    <!-- Features -->
+    <div class="dashboard-grid">
+      <a href="crop.html" class="feature-card">
+        <div class="feature-icon">🌿</div>
+        <div class="feature-title">Smart Crop Recommendations</div>
+        <p class="text-muted mt-4">Get AI-powered insights on what to grow based on soil and real-time climate data.</p>
+      </a>
+
+      <a href="disease.html" class="feature-card">
+        <div class="feature-icon">🦠</div>
+        <div class="feature-title">Plant Disease Dictionary</div>
+        <p class="text-muted mt-4">Instantly identify crop ailments and learn both natural remedies and chemical fixes.</p>
+      </a>
+
+      <a href="market.html" class="feature-card">
+        <div class="feature-icon">📊</div>
+        <div class="feature-title">Live Market Pricing</div>
+        <p class="text-muted mt-4">Access transparent, real-time commodity pricing from major mandis.</p>
+      </a>
+
+      <a href="sellmarket.html" class="feature-card">
+        <div class="feature-icon">🏛️</div>
+        <div class="feature-title">Direct Sales Network</div>
+        <p class="text-muted mt-4">Bypass middlemen. Liquidate your yields directly to the government and verified buyers.</p>
+      </a>
+    </div>
+  </div>
+
+  <script>
+    const farmerName = localStorage.getItem('farmerName');
+    
+    // Auth Protection
+    if(!farmerName) {
+      window.location.href = '/';
+    } else {
+      document.getElementById('welcomeMsg').innerHTML = `Welcome back, <span style="color:var(--primary)">${farmerName}!</span>`;
+    }
+
+    function logout() {
+      if(confirm('Are you sure you want to securely log out?')) {
+        fetch('/api/auth/logout', { method: 'POST' }).then(() => {
+          localStorage.clear();
+          window.location.href = '/';
+        }).catch(() => {
+          localStorage.clear();
+          window.location.href = '/';
+        });
+      }
+    }
+  </script>
+</body>
+</html>
